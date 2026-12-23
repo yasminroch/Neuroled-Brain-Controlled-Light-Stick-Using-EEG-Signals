@@ -1,6 +1,6 @@
-# .envoled-Brain-Controlled-Light-Stick-Using-EEG-Signals V0 
+# neuroled-Brain-Controlled-Light-Stick-Using-EEG-Signals V0 
 
-# Sobre o .envoled
+## Sobre o Neuroled
 
 **Uma interface cérebro-computador (BCI) acessível, que muda a cor de uma luz a partir dos sinais elétricos do cérebro.**
 
@@ -32,13 +32,13 @@ Um headset com um único sensor capta sinais de eletroencefalografia (EEG). Uma 
 
 Uma **interface cérebro-computador** mede a atividade do cérebro e a transforma em comandos para uma máquina, sem passar pelos músculos. Ela pode ser invasiva, com implantes, ou não invasiva, como o **EEG**, que mede a atividade elétrica por eletrodos sobre a pele.
 
-O caminho tradicional costuma ficar restrito a laboratórios e clínicas. O .envoled explora uma alternativa:
+O caminho tradicional costuma ficar restrito a laboratórios e clínicas. O neuroled explora uma alternativa:
 
-| | BCI de laboratório ou clínica | .envoled |
+| | BCI de laboratório ou clínica | neuroled |
 |---|---|---|
 | **Sensores** | Dezenas a centenas de eletrodos, ou implantes | 1 eletrodo seco na testa |
 | **Preparo** | Gel condutor e montagem demorada | Colocar o headset, sem gel |
-| **Equipamento** | Caro, com operação especializada | .envoSky MindWave Mobile 2 (referência: ~US$ 130), Bluetooth e uma pilha AAA |
+| **Equipamento** | Caro, com operação especializada | NeuroSky MindWave Mobile 2 (referência: ~US$ 130), Bluetooth e uma pilha AAA |
 
 Essa simplicidade tem um custo: um único canal fornece muito menos informação. Por isso, o projeto trata a qualidade do sinal como parte central da solução.
 
@@ -92,7 +92,7 @@ A inovação não está em inventar um sensor, mas em combinar **hardware acess�
 - **Processamento transparente:** as bandas são recalculadas a partir da onda bruta, com filtros configuráveis. Os índices proprietários do headset (*Attention* e *Meditation*) são gravados, mas não participam da decisão.
 - **Decisões auditáveis:** cada comando registra o motivo, os valores usados e a versão das regras.
 - **Pronto para evoluir:** a luz é só um consumidor do comando. Outro atuador pode usar o mesmo contrato, e o formato dos dados já prevê headsets multicanais.
-- **Tecnologia com identidade:** o resultado aparece em um objeto da cultura pop, a ARMY Bomb, o que torna a .envotecnologia mais próxima e visual como um wearable (a ideia surgiu no meio de um show musical).
+- **Tecnologia com identidade:** o resultado aparece em um objeto da cultura pop, a ARMY Bomb, o que torna a neurotecnologia mais próxima e visual como um wearable (a ideia surgiu no meio de um show musical).
 
 ---
 
@@ -106,7 +106,7 @@ flowchart LR
     D --> E["5. Atuador<br/>a luz muda de cor"]
 ```
 
-1. **Cérebro:** milhões de .envônios disparando juntos geram pequenas correntes elétricas.
+1. **Cérebro:** milhões de neurônios disparando juntos geram pequenas correntes elétricas.
 2. **Sensor:** o eletrodo na testa (posição FP1) mede a tensão em relação ao clipe na orelha. O chip ThinkGear amplifica, filtra, digitaliza e envia o sinal por Bluetooth.
 3. **Processamento:** a cada 0,5 s, o sistema analisa os últimos 2 s de sinal. Ele remove a interferência da rede elétrica (60 Hz), mantém a faixa de 1 a 45 Hz, calcula a potência de cada banda e dá uma nota de qualidade.
 4. **Decisão:** o índice `alpha / (alpha + beta)` é suavizado e comparado à linha de base, formada por 40 janelas boas (cerca de 20 s). Um novo estado só vale depois de se repetir por 3 janelas, o que evita que a luz fique piscando.
@@ -187,7 +187,7 @@ Os formatos dos eventos são versionados e estão em [`docs/contracts.md`](docs/
 
 | Área | Ferramenta | Para quê |
 |---|---|---|
-| **Hardware** | .envoSky MindWave Mobile 2 | Captação do EEG |
+| **Hardware** | NeuroSky MindWave Mobile 2 | Captação do EEG |
 | **Linguagem** | Python (3.12 nos containers) | Todos os serviços |
 | **Aquisição** | pyserial | Leitura do headset pela porta serial Bluetooth |
 | **Sinais** | NumPy, SciPy | Filtros, espectro (Welch) e potência das bandas |
@@ -213,10 +213,12 @@ Os formatos dos eventos são versionados e estão em [`docs/contracts.md`](docs/
 Na raiz do repositório, crie um arquivo chamado `.env`:
 
 ```ini
-POSTGRES_DB=.envotech
-POSTGRES_USER=.envo
+POSTGRES_DB=neurotech
+POSTGRES_USER=neuro
 POSTGRES_PASSWORD=troque-esta-senha
 ```
+
+Use só letras, números e hífens na senha, porque ela entra em uma URL de conexão.
 
 ### 3. Opção A: com o simulador (sem headset)
 
@@ -307,7 +309,7 @@ docker compose exec redis redis-cli XINFO GROUPS eeg.raw.v1  # "lag" e "pending"
 ### Dados no PostgreSQL
 
 ```bash
-docker compose exec postgres psql -U .envo -d .envotech
+docker compose exec postgres psql -U neuro -d neurotech
 ```
 
 ```sql
@@ -418,5 +420,5 @@ Cada serviço tem seu próprio `Dockerfile`, dependências e configuração. Nã
 
 Desenvolvido por **Yasmin Rocha**.
 
-Projeto independente, sem vínculo com a .envoSky ou com os detentores da marca ARMY Bomb.
+Projeto independente, sem vínculo com a NeuroSky ou com os detentores da marca ARMY Bomb.
 
