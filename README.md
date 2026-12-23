@@ -420,5 +420,7 @@ Cada serviço tem seu próprio `Dockerfile`, dependências e configuração. Nã
 
 Desenvolvido por **Yasmin Rocha**.
 
+Apresentação visual por **Yasmin Rocha** [Demo Neuroled](https://canva.link/z87o1fyx6p0qe1v)
+
 Projeto independente, sem vínculo com a NeuroSky ou com os detentores da marca ARMY Bomb.
 
