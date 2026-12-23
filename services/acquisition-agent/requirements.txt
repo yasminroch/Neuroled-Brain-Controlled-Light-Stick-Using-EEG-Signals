@@ -1,0 +1,4 @@
+pyserial==3.5
+redis==5.2.1
+pydantic-settings==2.7.1
+pytest==9.0.3

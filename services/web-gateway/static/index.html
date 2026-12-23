@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeuroTech · ARMY Bomb virtual</title>
+<style>
+  :root { --led: #1f2937; --glow: 0.1; --t: 600ms; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #07090d; color: #e5e7eb;
+         font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+         display: grid; grid-template-columns: 1fr 340px; }
+  main { display: flex; flex-direction: column; align-items: center; justify-content: center;
+         gap: 3vh; position: relative; overflow: hidden; padding: 4vh 16px; }
+  /* halo de luz atrás do globo */
+  .halo { position: absolute; top: 50%; left: 50%; width: 80vmin; height: 80vmin;
+          transform: translate(-50%, -82%); border-radius: 50%;
+          background: radial-gradient(circle, var(--led) 0%, transparent 62%);
+          opacity: calc(var(--glow) * 0.85); filter: blur(40px);
+          transition: background var(--t) ease, opacity var(--t) ease; }
+
+  /* ---- ARMY Bomb ---- */
+  .stick { position: relative; height: min(76vh, 165vw); width: auto; max-width: 100%;
+           filter: drop-shadow(0 0 calc(var(--glow) * 34px) var(--led));
+           transition: filter var(--t) ease; }
+  .stick .lit  { fill: var(--led); transition: fill var(--t) ease, opacity var(--t) ease; }
+  /* apagada (glow baixo) = acrílico transparente; acesa = globo tomado pela cor */
+  .stick .tint-globe { opacity: calc(0.08 + var(--glow) * 0.82); }
+  .stick .tint-logo  { opacity: calc(var(--glow) * 0.55); }
+  .stick .core { opacity: calc(var(--glow) * 0.6); transition: opacity var(--t) ease; }
+
+  .state { text-align: center; position: relative; }
+  .state h1 { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: .02em; }
+  .state p { margin: 6px 0 0; color: #9ca3af; font-size: 14px; }
+  aside { background: #0d1117; border-left: 1px solid #1f2937; padding: 22px; display: flex;
+          flex-direction: column; gap: 20px; font-size: 14px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: #6b7280; margin: 0 0 10px; }
+  .row { display: flex; justify-content: space-between; padding: 4px 0; }
+  .muted { color: #9ca3af; }
+  .bar { display: grid; grid-template-columns: 56px 1fr 48px; align-items: center; gap: 8px; margin: 6px 0; }
+  .track { height: 8px; background: #1f2937; border-radius: 4px; overflow: hidden; }
+  .fill { height: 100%; width: 0; background: #60a5fa; transition: width .4s ease; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #1f2937; }
+  .ok { background: #064e3b; color: #6ee7b7; } .bad { background: #4c0519; color: #fda4af; }
+  footer { margin-top: auto; color: #6b7280; font-size: 12px; line-height: 1.5; }
+  @media (max-width: 800px) { body { grid-template-columns: 1fr; } main { min-height: 70vh; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="halo"></div>
+
+  <!-- ARMY Bomb virtual, desenhada a partir da foto de referência.
+       class="lit" = recebe a cor do EEG; class="tint" = mistura a cor conforme a intensidade. -->
+  <svg class="stick" id="led" viewBox="360 30 540 1185" role="img" aria-label="ARMY Bomb virtual">
+    <defs>
+      <!-- acrílico do globo (aparência com a luz apagada) -->
+      <radialGradient id="g-glass" cx="42%" cy="38%" r="70%">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="60%" stop-color="#eceef1"/>
+        <stop offset="100%" stop-color="#c3c6cd"/>
+      </radialGradient>
+      <!-- volume 3D por cima da cor -->
+      <radialGradient id="g-shade" cx="40%" cy="34%" r="72%">
+        <stop offset="0%" stop-color="#fff" stop-opacity=".55"/>
+        <stop offset="42%" stop-color="#fff" stop-opacity="0"/>
+        <stop offset="86%" stop-color="#000" stop-opacity=".10"/>
+        <stop offset="100%" stop-color="#000" stop-opacity=".32"/>
+      </radialGradient>
+      <!-- plástico preto brilhante (colar, cabo, tampa) -->
+      <linearGradient id="g-body" x1="0" x2="1">
+        <stop offset="0%" stop-color="#000"/>
+        <stop offset="14%" stop-color="#1d1d21"/>
+        <stop offset="30%" stop-color="#43434a"/>
+        <stop offset="46%" stop-color="#1a1a1d"/>
+        <stop offset="100%" stop-color="#030303"/>
+      </linearGradient>
+      <linearGradient id="g-logo" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="100%" stop-color="#e2e4e9"/>
+      </linearGradient>
+      <filter id="f-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="34"/></filter>
+      <filter id="f-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
+      <!-- globo = círculo r=249 cortado onde encaixa no colar -->
+      <clipPath id="c-globe"><path d="M472.9 528 A249 249 0 1 1 785.1 528 Z"/></clipPath>
+    </defs>
+
+    <!-- ===== globo ===== -->
+    <g clip-path="url(#c-globe)">
+      <rect x="370" y="80" width="520" height="460" fill="url(#g-glass)"/>
+      <rect class="lit tint-globe" x="370" y="80" width="520" height="460"/>
+      <!-- luz saindo da base -->
+      <ellipse class="core" cx="630" cy="455" rx="190" ry="90" fill="#fff" filter="url(#f-blur)"/>
+
+      <!-- piso fosco e pino central -->
+      <rect x="370" y="472" width="520" height="70" fill="#7f828a" opacity=".55"/>
+      <ellipse cx="630" cy="472" rx="180" ry="22" fill="#cfd1d6" opacity=".9"/>
+      <ellipse cx="630" cy="470" rx="178" ry="19" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>
+      <path d="M584 500 Q590 478 630 476 Q670 478 676 500 Z" fill="#26262a"/>
+      <ellipse cx="630" cy="500" rx="46" ry="12" fill="#111113"/>
+
+      <!-- logo (dois painéis) -->
+      <g stroke="#7b7e86" stroke-width="7" stroke-linejoin="round">
+        <polygon points="548,152 622,238 622,345 548,430" fill="url(#g-logo)"/>
+        <polygon points="712,152 638,238 638,345 712,430" fill="url(#g-logo)"/>
+      </g>
+      <g class="lit tint-logo">
+        <polygon points="551,160 619,240 619,343 551,422"/>
+        <polygon points="709,160 641,240 641,343 709,422"/>
+      </g>
+
+      <!-- volume e reflexos do acrílico -->
+      <rect x="370" y="80" width="520" height="460" fill="url(#g-shade)"/>
+      <path d="M424 296 Q420 330 428 362" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".9" filter="url(#f-soft)"/>
+      <path d="M470 150 Q520 104 590 92" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".45" filter="url(#f-soft)"/>
+    </g>
+    <!-- aro do globo -->
+    <path d="M472.9 528 A249 249 0 1 1 785.1 528" fill="none" stroke="#9a9da5" stroke-width="6"/>
+    <path d="M479 524 A243 243 0 1 1 779 524" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>
+
+    <!-- ===== tampa com botão vermelho (inclinada no topo direito) ===== -->
+    <g transform="translate(630 334) rotate(30) translate(0 -262)">
+      <rect x="-72" y="-10" width="144" height="30" rx="9" fill="#0b0b0d"/>
+      <rect x="-72" y="-20" width="144" height="20" rx="9" fill="#1f1f23" stroke="#3c3c42" stroke-width="2"/>
+      <rect x="-24" y="-30" width="48" height="16" rx="6" fill="#6e0b18"/>
+      <rect x="-24" y="-35" width="48" height="12" rx="6" fill="#c8102e"/>
+      <rect x="-16" y="-33" width="20" height="3" rx="1.5" fill="#fff" opacity=".45"/>
+    </g>
+
+    <!-- ===== colar ===== -->
+    <rect x="505" y="520" width="250" height="58" rx="10" fill="url(#g-body)"/>
+    <line x1="508" y1="538" x2="752" y2="538" stroke="#000" stroke-width="3" stroke-opacity=".8"/>
+    <line x1="510" y1="541" x2="750" y2="541" stroke="#fff" stroke-width="1.2" stroke-opacity=".14"/>
+
+    <!-- ===== cabo ===== -->
+    <rect x="548" y="576" width="164" height="540" fill="url(#g-body)"/>
+    <rect x="548" y="576" width="164" height="14" fill="#000" opacity=".55"/>
+    <!-- tampa inferior separada por emenda -->
+    <path d="M548 1098 H712 V1186 Q712 1198 700 1198 H560 Q548 1198 548 1186 Z" fill="url(#g-body)"/>
+    <line x1="548" y1="1098" x2="712" y2="1098" stroke="#000" stroke-width="4"/>
+    <line x1="548" y1="1102" x2="712" y2="1102" stroke="#fff" stroke-width="1.2" stroke-opacity=".12"/>
+
+    <!-- botão hexagonal de dois tons -->
+    <polygon points="630,640 662,662 662,742 630,764 598,742 598,662" fill="#2a2c31" stroke="#8b8e96" stroke-width="4" stroke-linejoin="round"/>
+    <polygon points="630,655 630,749 610,735 610,669" fill="#575a63"/>
+    <polygon points="630,655 650,669 650,735 630,749" fill="#d9dbe0"/>
+  </svg>
+  <div class="state">
+    <h1 id="stateLabel">Aguardando…</h1>
+    <p id="stateReason">conectando ao gateway</p>
+  </div>
+</main>
+<aside>
+  <section>
+    <h2>Conexão</h2>
+    <div class="row"><span>Gateway</span><span id="wsStatus" class="pill">—</span></div>
+    <div class="row"><span>Último comando</span><span id="lastCmd" class="muted">—</span></div>
+  </section>
+  <section>
+    <h2>Qualidade do sinal</h2>
+    <div class="row"><span>Score</span><span id="qScore" class="pill">—</span></div>
+    <div class="row"><span>Poor signal</span><span id="poor" class="muted">—</span></div>
+    <div class="row"><span>Flags</span><span id="qFlags" class="muted">—</span></div>
+  </section>
+  <section>
+    <h2>Potência relativa (janela 2 s)</h2>
+    <div id="bands"></div>
+  </section>
+  <section>
+    <h2>Decisão</h2>
+    <div class="row"><span>Confiança heurística</span><span id="conf" class="muted">—</span></div>
+    <div class="row"><span>Intensidade</span><span id="intens" class="muted">—</span></div>
+  </section>
+  <footer>
+    As cores representam <b>padrões relativos de bandas de frequência</b> (alpha × beta) comparados
+    à sua própria calibração. Elas são uma escolha artística, <b>não</b> uma leitura de emoções.
+  </footer>
+</aside>
+<script>
+  const LABELS = {
+    calibrando: "Calibrando sua linha de base",
+    alpha_predominante: "Alpha predominante",
+    beta_predominante: "Beta predominante",
+    neutro: "Próximo da linha de base",
+    sinal_insuficiente: "Sinal insuficiente",
+    sem_dados: "Sem dados",
+    sem_comando: "Sem comando recente",
+  };
+  const BANDS = ["delta", "theta", "alpha", "beta", "gamma"];
+  const COLORS = { delta: "#a78bfa", theta: "#22d3ee", alpha: "#3b82f6", beta: "#f97316", gamma: "#f43f5e" };
+  const $ = (id) => document.getElementById(id);
+  const root = document.documentElement.style;
+  let expiresAt = 0;
+
+  $("bands").innerHTML = BANDS.map(b =>
+    `<div class="bar"><span>${b}</span><div class="track"><div class="fill" id="f-${b}" style="background:${COLORS[b]}"></div></div><span id="v-${b}" class="muted">—</span></div>`
+  ).join("");
+
+  function setLed(color, intensity, state, reason, transitionMs = 600) {
+    root.setProperty("--t", `${transitionMs}ms`);
+    root.setProperty("--led", color);
+    root.setProperty("--glow", intensity);
+    $("stateLabel").textContent = LABELS[state] || state;
+    $("stateReason").textContent = reason || "";
+  }
+
+  function onCommand(c) {
+    setLed(c.color, c.intensity, c.state, c.reason, c.transition_ms);
+    expiresAt = Date.now() + (c.ttl_ms || 3000);
+    $("lastCmd").textContent = new Date(c.issued_at).toLocaleTimeString();
+    $("conf").textContent = c.confidence == null ? "—" : (c.confidence * 100).toFixed(0) + "%";
+    $("intens").textContent = (c.intensity * 100).toFixed(0) + "%";
+  }
+
+  function onFeatures(f) {
+    for (const b of BANDS) {
+      const v = f.relative_band_power[b] ?? 0;
+      $("f-" + b).style.width = Math.min(100, v * 100) + "%";
+      $("v-" + b).textContent = (v * 100).toFixed(0) + "%";
+    }
+    const q = f.quality;
+    $("qScore").textContent = q.score.toFixed(2);
+    $("qScore").className = "pill " + (q.usable ? "ok" : "bad");
+    $("poor").textContent = q.poor_signal ?? "—";
+    $("qFlags").textContent = q.flags.length ? q.flags.join(", ") : "nenhuma";
+  }
+
+  // Watchdog local: se os comandos pararem de chegar, o "LED" vai para o estado seguro.
+  setInterval(() => {
+    if (expiresAt && Date.now() > expiresAt) {
+      setLed("#1f2937", 0.1, "sem_comando", "nenhum comando dentro do TTL — estado seguro");
+      expiresAt = 0;
+    }
+  }, 250);
+
+  function connect() {
+    const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+    ws.onopen = () => { $("wsStatus").textContent = "conectado"; $("wsStatus").className = "pill ok"; };
+    ws.onclose = () => {
+      $("wsStatus").textContent = "reconectando…"; $("wsStatus").className = "pill bad";
+      setTimeout(connect, 1500);
+    };
+    ws.onmessage = (ev) => {
+      const msg = JSON.parse(ev.data);
+      if (msg.type === "command") onCommand(msg);
+      else if (msg.type === "features") onFeatures(msg);
+    };
+  }
+  connect();
+</script>
+</body>
+</html>

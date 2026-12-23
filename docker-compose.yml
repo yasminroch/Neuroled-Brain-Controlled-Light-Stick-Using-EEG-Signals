@@ -1,0 +1,141 @@
+# NeuroTech Platform — orquestração local
+#
+#   docker compose up -d --build            -> sobe a plataforma (headset real via agente no host)
+#   docker compose --profile sim up -d --build  -> idem + simulador de EEG dentro do Docker
+#   docker compose ps / logs -f <serviço> / down
+#
+# Variáveis ${...} vêm do arquivo .env na raiz (copie de .env.example).
+
+name: neurotech
+
+x-worker-health: &worker-health
+  # workers não têm HTTP: eles "tocam" /tmp/heartbeat a cada ~10 s; parado há >30 s = unhealthy
+  test: ["CMD", "python", "-c", "import os,sys,time; sys.exit(0 if time.time()-os.path.getmtime('/tmp/heartbeat')<30 else 1)"]
+  interval: 15s
+  timeout: 5s
+  retries: 3
+  start_period: 30s
+
+x-redis-env: &redis-env
+  REDIS_URL: redis://redis:6379/0
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+services:
+  # ---------------- infraestrutura ----------------
+  redis:
+    image: redis:7.4-alpine
+    # AOF: as mensagens sobrevivem a um restart do Redis
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    ports:
+      - "127.0.0.1:${REDIS_HOST_PORT:-6379}:6379"   # só localhost: o agente no host publica aqui
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"  # para você consultar com DBeaver/psql
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # ---------------- serviços ----------------
+  ingestion:
+    build: ./services/ingestion
+    environment:
+      <<: *redis-env
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      BATCH_SIZE: ${INGESTION_BATCH_SIZE:-200}
+    depends_on:
+      redis: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+    healthcheck: *worker-health
+    restart: unless-stopped
+
+  processing:
+    build: ./services/processing
+    environment:
+      <<: *redis-env
+      PROCESSING_VERSION: ${PROCESSING_VERSION:-dsp-1.0.0}
+      WINDOW_S: ${WINDOW_S:-2.0}
+      HOP_S: ${HOP_S:-0.5}
+      BANDPASS_LOW_HZ: ${BANDPASS_LOW_HZ:-1.0}
+      BANDPASS_HIGH_HZ: ${BANDPASS_HIGH_HZ:-45.0}
+      NOTCH_HZ: ${NOTCH_HZ:-60}
+      QUALITY_POOR_SIGNAL_THRESHOLD: ${QUALITY_POOR_SIGNAL_THRESHOLD:-50}
+      QUALITY_MAX_PTP: ${QUALITY_MAX_PTP:-1000}
+      QUALITY_MIN_SCORE: ${QUALITY_MIN_SCORE:-0.6}
+    depends_on:
+      redis: { condition: service_healthy }
+    healthcheck: *worker-health
+    restart: unless-stopped
+
+  decision-engine:
+    build: ./services/decision-engine
+    environment:
+      <<: *redis-env
+      DECISION_VERSION: ${DECISION_VERSION:-rules-1.0.0}
+      CALIBRATION_WINDOWS: ${CALIBRATION_WINDOWS:-40}
+      Z_THRESHOLD: ${Z_THRESHOLD:-0.8}
+      STABILITY_WINDOWS: ${STABILITY_WINDOWS:-3}
+      COMMAND_TTL_MS: ${COMMAND_TTL_MS:-3000}
+      COLOR_RELAXED: ${COLOR_RELAXED:-#3b82f6}
+      COLOR_ACTIVATED: ${COLOR_ACTIVATED:-#f97316}
+      COLOR_NEUTRAL: ${COLOR_NEUTRAL:-#8b5cf6}
+    depends_on:
+      redis: { condition: service_healthy }
+    healthcheck: *worker-health
+    restart: unless-stopped
+
+  web-gateway:
+    build: ./services/web-gateway
+    environment:
+      <<: *redis-env
+      # origens aceitas no /ws (impede que outros sites leiam o EEG pelo seu navegador)
+      ALLOWED_ORIGINS: http://localhost:${WEB_PORT:-8000},http://127.0.0.1:${WEB_PORT:-8000}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8000}:8000"   # só localhost: EEG é dado sensível e o site não tem login
+    depends_on:
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health',timeout=3).status==200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  # ---------------- simulador (opcional) ----------------
+  acquisition-sim:
+    profiles: ["sim"]
+    build: ./services/acquisition-agent
+    environment:
+      <<: *redis-env
+      ACQ_SOURCE: simulator
+      DEVICE_ID: simulator-01
+      DEVICE_MODEL: ThinkGear Simulator
+      SIMULATOR_ARTIFACT_EVERY_S: ${SIMULATOR_ARTIFACT_EVERY_S:-45}
+      SIMULATOR_DISCONNECT_EVERY_S: ${SIMULATOR_DISCONNECT_EVERY_S:-0}
+      HEARTBEAT_FILE: /tmp/heartbeat
+    depends_on:
+      redis: { condition: service_healthy }
+    healthcheck: *worker-health
+    restart: unless-stopped
+
+volumes:
+  redis-data:
+  pg-data:
