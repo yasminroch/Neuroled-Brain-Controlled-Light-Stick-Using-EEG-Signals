@@ -1,4 +1,4 @@
-# neuroled-Brain-Controlled-Light-Stick-Using-EEG-Signals V0 
+# Neuroled: Brain Controlled Lightstick Using EEG Signals V0 
 
 ## Sobre o Neuroled
 
